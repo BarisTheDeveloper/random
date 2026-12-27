@@ -2,6 +2,7 @@
 // never the same stream, and a seed that a program names is the same stream
 // every time. Only booleans are printed, so this test is the same in every run
 // even though its numbers come from the clock and from the process number.
+#use "../src/entropy.asmo"
 #use "../src/generator.asmo"
 #use "../src/lib.asmo"
 
@@ -31,4 +32,9 @@ process main() {
         }
     }
     io.println("64 seeds, 64 streams:", distinct);
+
+    // every Int can be a seed, so of 200 some are below zero and some are not
+    Int below_zero = 0;
+    for (Int i = 0; i < 200; i++) { if (entropy.make() < 0) { below_zero += 1; } }
+    io.println("seeds of both signs:", below_zero > 40 && below_zero < 160);
 }

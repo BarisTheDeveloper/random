@@ -1,0 +1,28 @@
+// Letters outside ASCII are two to four bytes in UTF-8, and text() must never cut one apart.
+#use std.string
+#use "../src/lib.asmo"
+
+// how often the letter is in s
+process count(String s, String letter) -> Int {
+    return (string.length(s) - string.length(string.replace(s, letter, ""))) / string.length(letter);
+}
+
+process main() {
+    lib.set_seed(5);
+    String s = lib.text(4000, "aç€😀");             // 1, 2, 3 and 4 bytes
+    Int a = count(s, "a");
+    Int c = count(s, "ç");
+    Int euro = count(s, "€");
+    Int face = count(s, "😀");
+    io.println("whole letters:", a + c + euro + face == 4000, string.length(s) == a + 2 * c + 3 * euro + 4 * face);
+    io.println("each as often:", a > 850 && a < 1150, c > 850 && c < 1150, euro > 850 && euro < 1150, face > 850 && face < 1150);
+    io.println("one letter:", lib.text(3, "ğ"));
+
+    // a letter that is there twice comes twice as often
+    s = lib.text(3000, "aab");
+    io.println("twice:", count(s, "a") > 1850 && count(s, "a") < 2150);
+
+    // the numbers behind plain letters are the ones they always were
+    lib.set_seed(2026);
+    io.println(lib.digits(8), lib.letters(8), lib.text(8, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"));
+}

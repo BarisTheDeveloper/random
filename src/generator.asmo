@@ -60,9 +60,10 @@ pub struct Generator {
     }
 
     // A number from 0 to n - 1, each as often as the others. The first 63 bits
-    // are taken, and of those the numbers above the last whole group of n are
-    // thrown away and drawn again, so that no number is a little more likely
-    // than another; that happens less than once in 2^62 calls.
+    // are taken, and of those the few that are left over when 2^63 is divided
+    // by n are thrown away and drawn again, so that no number is a little more
+    // likely than another. For a small n that almost never happens; for one near
+    // 2^62 or above it can be every second time.
     // Stops the program when n is 0 or less: there is no such number.
     pub process below(self, Int n) -> Int {
         if (n < 1) { stop("below() needs a count of 1 or more"); }
@@ -82,8 +83,8 @@ pub struct Generator {
         if (high < low) { stop("between() needs high to be low or more"); }
         Int span = math.wrapping_sub(high, low);     // high - low, wrapped
         if (span < 0) {
-            // More than 2^63 numbers: a whole 64-bit draw is rejected only when
-            // it lands in the sliver above the last whole group.
+            // More than 2^63 numbers: a whole 64-bit draw is taken when it is in
+            // the range, which is every second time or more often.
             while (true) {
                 Int x = self.next();
                 if (x >= 0 || x < span + 1) { return math.wrapping_add(low, x); }

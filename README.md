@@ -3,10 +3,9 @@
 A random number library for [Asmora](https://baristhedeveloper.github.io/Asmora/), written in
 Asmora. The language has no random numbers in its own library (`STDLIB.md`: "no trigonometric,
 exponential or logarithmic functions and no random numbers yet"), so this package brings them:
-dice, ranges, floats, coins, shuffles, picks and passwords.
+dice, ranges, floats, coins, shuffles, picks and text.
 
-xoshiro256\*\*, seeded by SplitMix64 — a small, fast, well-tested generator, the one that C and
-Go libraries also use. Same seed, same numbers, on every run and every computer.
+xoshiro256\*\*, seeded by SplitMix64 — a small, fast, well-tested generator. Same seed, same numbers, on every run and every computer.
 
 ## Adding it to a project
 
@@ -70,8 +69,8 @@ random.below(52);                         // 48, from 0 to 51
 | `set_seed(Int seed)` | starts the shared generator again: a run that repeats |
 | `new_generator() -> Generator` | a generator of its own, seeded from the system |
 
-`text()` copies the text it is building on every character, so it is made for codes and names,
-not for megabytes.
+The alphabet of `text()` may have any letters, also ones like `ç` or `ğ`: `text(6, "çğış")` has
+six letters. A letter that is in the alphabet twice comes twice as often.
 
 ## Streams of your own
 
@@ -81,7 +80,7 @@ takes one without `Ptr` cannot move the stream of its caller.
 ```asmora
 #use random.generator
 
-generator.Generator dice = generator.Generator.make(7);   // the same seven in every run
+generator.Generator dice = generator.Generator.make(7);   // the same numbers in every run
 generator.Generator fresh = generator.Generator.make(0);  // 0 is an ordinary seed
 
 io.println(dice.between(1, 6));
@@ -124,9 +123,9 @@ engine cannot be checked from outside.
   passwords, keys or tokens with this for something that matters; the numbers are random enough
   for games, dice, sampling, shuffling, test data and simulations, and that is what the package is
   for.
-* **Uniform, exactly.** `below()` and `between()` throw away the top of the 64 bits when it is not
-  a whole number of the range, so no number in the range is more likely than another; the extra
-  draw happens less than once in 2^62 calls.
+* **Uniform, exactly.** `below()` and `between()` throw away the draws that would make some numbers
+  a little more likely than others, and draw again. For a small range that almost never happens;
+  for one of 2^62 numbers or more it can be every second time.
 * **No `gaussian()`.** A normal distribution needs `log` and `cos`, and std.math has neither.
 * **`unit()` is 2^-53 wide.** It never returns exactly 1.0.
 * Every call of the shared generator moves one state; `random.next()` and `random.below()` are the
@@ -138,8 +137,8 @@ engine cannot be checked from outside.
 asmora test
 ```
 
-Seven programs: the engine's own numbers, the ranges and their statistics, seeds from the system,
-and the four mistakes that stop a program (`below(0)`, an empty range, an empty list, an empty
+Eight programs: the engine's own numbers, the ranges and their statistics, seeds from the system,
+text with letters of any language, and the four mistakes that stop a program (`below(0)`, an empty range, an empty list, an empty
 alphabet). Every test that prints something sets a seed first, so the expected output is the same
 in every run.
 
@@ -147,3 +146,8 @@ in every run.
 
 Asmora 1.4.0 or later, Windows x64. The package is plain Asmora: no part of the compiler or of its
 standard library is changed, and `#use random` is all a program needs.
+
+## Licence
+
+Apache License 2.0 with LLVM Exceptions, as Asmora itself: see `LICENSE`. You may use the package in
+any program, also one that you sell.

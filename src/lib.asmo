@@ -95,16 +95,31 @@ pub process coin() -> Bool {
     return now().coin();
 }
 
-// count characters, each taken from the alphabet with the same chance.
+// The characters of a text. A Char is one byte, and a letter like ç is two or more in
+// UTF-8: the first byte, then bytes from 128 to 191 that belong to it.
+process characters(String s) -> collections.List[String] {
+    collections.List[String] all;
+    Int size = string.length(s);
+    Int from = 0;
+    for (Int i = 1; i <= size; i++) {
+        if (i < size && (string.byte_at(s, i) & 192) == 128) { continue; }
+        all.push(string.substring(s, from, i - from));
+        from = i;
+    }
+    return all;
+}
+
+// count characters, each taken from the alphabet with the same chance. The
+// alphabet may have any letters; one that is in it twice comes twice as often.
 // Stops the program when the alphabet is empty (a count of 0 or less is "").
 pub process text(Int count, String alphabet) -> String {
     if (count <= 0) { return ""; }
-    Int choices = string.length(alphabet);
-    if (choices == 0) { stop("text() needs an alphabet of one character or more"); }
+    collections.List[String] choices = characters(alphabet);
+    if (choices.len() == 0) { stop("text() needs an alphabet of one character or more"); }
     Ptr[generator.Generator] g = now();
-    String made = "";
-    for (Int i = 0; i < count; i++) { made += string.char_at(alphabet, g.below(choices)); }
-    return made;
+    collections.List[String] made;
+    for (Int i = 0; i < count; i++) { made.push(choices[g.below(choices.len())]); }
+    return collections.joined(&made, "");
 }
 
 // count digits, 0 to 9.

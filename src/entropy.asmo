@@ -17,6 +17,7 @@
 #use std.math
 #use std.sys
 #use std.string
+#use "bits.asmo"
 
 // FNV-1a, 64 bits: 14695981039346656037 and 1099511628211 written as Int.
 const Int FNV_START = -3750763034362895579;
@@ -55,8 +56,9 @@ pub process make() -> Int {
     hash = add(hash, arguments);
     for (Int i = 0; i < arguments; i++) { hash = add_text(hash, sys.argument(i)); }
     hash = add(hash, sys.ticks());                   // after the work above
-    // the mixer of SplitMix64, so that a different last digit changes all 64 bits
-    hash = math.wrapping_mul(hash ^ (hash >> 29), -4658895280553007687);
-    hash = hash ^ (hash >> 32);
-    return hash;
+    // the last steps of SplitMix64, so that a different last digit changes all 64
+    // bits. The shift has to be the logical one: with `>>` a seed was never negative.
+    hash = math.wrapping_mul(hash ^ bits.shru(hash, 30), -4658895280553007687);
+    hash = math.wrapping_mul(hash ^ bits.shru(hash, 27), -7723592293110705685);
+    return hash ^ bits.shru(hash, 31);
 }
