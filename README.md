@@ -9,17 +9,11 @@ xoshiro256\*\*, seeded by SplitMix64 — a small, fast, well-tested generator. S
 
 ## Adding it to a project
 
-From a folder:
-
-```
-asmora add --path ../Random
-```
-
-From GitHub, once this repository is pushed and tagged:
-
 ```
 asmora add BarisTheDeveloper/random
 ```
+
+Or from a copy in a folder: `asmora add --path ../Random`.
 
 Then, in the source:
 
