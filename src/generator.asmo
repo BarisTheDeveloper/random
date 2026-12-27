@@ -1,0 +1,114 @@
+// random.generator: xoshiro256**, the engine of this package.
+//
+// By David Blackman and Sebastiano Vigna (2018). It keeps four words of state,
+// has a period of 2^256 - 1, and passes the usual statistical test batteries.
+// A Generator is a value: `Generator b = a;` copies the state, and from then on
+// the two give the same numbers; hand it to a process without `Ptr` and the
+// process gets its own copy and the caller's stream does not move.
+//
+// The numbers are made with the wrapping functions of std.math, because an Int
+// that overflows stops the program: here the overflow IS the arithmetic, as in
+// the C the algorithm was written for.
+
+#use std.math
+#use "bits.asmo"
+#use "splitmix.asmo"
+
+// A stopping mistake, as std.collections does it: a line on stderr, exit 101.
+process __exit(Int code);
+
+process stop(String what) {
+    io.eprint("random: ");
+    io.eprintln(what);
+    __exit(101);
+}
+
+pub struct Generator {
+    Int a;
+    Int b;
+    Int c;
+    Int d;
+
+    // The generator of a seed: the same seed gives the same numbers, in this
+    // version of the library and, by design of the algorithm, in the next ones.
+    // A seed may be any Int, 0 and negative numbers included.
+    pub process make(Int seed) -> Generator {
+        splitmix.SplitMix m = splitmix.SplitMix.make(seed);
+        Generator g;
+        g.a = m.next();
+        g.b = m.next();
+        g.c = m.next();
+        g.d = m.next();
+        return g;
+    }
+
+    // The next 64 bits, as they are: every Int, negative ones too, is equally
+    // likely. For a number in a range use below, for a Float unit.
+    pub process next(self) -> Int {
+        // A Generator that was only declared (`Generator g;`) has four zeros,
+        // and zeros stay zeros for ever: start it from a fixed seed instead.
+        if ((self.a | self.b | self.c | self.d) == 0) { self = Generator.make(0); }
+        Int result = math.wrapping_mul(bits.rotl(math.wrapping_mul(self.b, 5), 7), 9);
+        Int t = self.b << 17;
+        self.c = self.c ^ self.a;
+        self.d = self.d ^ self.b;
+        self.b = self.b ^ self.c;
+        self.a = self.a ^ self.d;
+        self.c = self.c ^ t;
+        self.d = bits.rotl(self.d, 45);
+        return result;
+    }
+
+    // A number from 0 to n - 1, each as often as the others. The first 63 bits
+    // are taken, and of those the numbers above the last whole group of n are
+    // thrown away and drawn again, so that no number is a little more likely
+    // than another; that happens less than once in 2^62 calls.
+    // Stops the program when n is 0 or less: there is no such number.
+    pub process below(self, Int n) -> Int {
+        if (n < 1) { stop("below() needs a count of 1 or more"); }
+        Int first_taken = math.MAX_INT % n + 1;      // 2^63, modulo n
+        if (first_taken == n) { first_taken = 0; }
+        while (true) {
+            Int x = self.next() & math.MAX_INT;
+            if (x >= first_taken) { return x % n; }
+        }
+        return 0;
+    }
+
+    // A number from low to high, both included, each as often as the others.
+    // The two may be the whole range of Int (MIN_INT to MAX_INT).
+    // Stops the program when high is less than low.
+    pub process between(self, Int low, Int high) -> Int {
+        if (high < low) { stop("between() needs high to be low or more"); }
+        Int span = math.wrapping_sub(high, low);     // high - low, wrapped
+        if (span < 0) {
+            // More than 2^63 numbers: a whole 64-bit draw is rejected only when
+            // it lands in the sliver above the last whole group.
+            while (true) {
+                Int x = self.next();
+                if (x >= 0 || x < span + 1) { return math.wrapping_add(low, x); }
+            }
+        }
+        if (span == math.MAX_INT) {                  // 2^63 numbers, 0 to MAX_INT
+            return low + (self.next() & math.MAX_INT);
+        }
+        return low + self.below(span + 1);
+    }
+
+    // A Float from 0.0 to less than 1.0, in the 2^53 steps a Float can hold.
+    pub process unit(self) -> Float {
+        Float whole = (self.next() & math.MAX_INT) >> 10;
+        return whole / 9007199254740992.0;
+    }
+
+    // A Float from low to high, or from high to low when high is the less:
+    // the ends can be reached, high only when the step lands on it exactly.
+    pub process betweenf(self, Float low, Float high) -> Float {
+        return low + self.unit() * (high - low);
+    }
+
+    // true or false, as often the one as the other.
+    pub process coin(self) -> Bool {
+        return self.next() < 0;
+    }
+}

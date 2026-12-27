@@ -1,0 +1,7 @@
+// An empty alphabet has no character to take.
+#use "../src/lib.asmo"
+
+process main() {
+    lib.set_seed(1);
+    io.println(lib.text(5, ""));
+}

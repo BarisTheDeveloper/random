@@ -1,0 +1,16 @@
+below(6): 10102 9985 10061 9936 9937 9979
+between(1, 6): true true 1 6
+between(5, 5), below(1): true
+between(-3, 3): true true
+between(MIN_INT, MAX_INT): true true true
+between(0, MAX_INT): true true
+below(7): true
+unit(): true true true true
+betweenf(): true true
+coin(): 5063
+text(): true true true true true
+pick(): true true
+shuffle(): true true
+shuffle, same seed: true
+pick_from(), shuffle_by(): true true
+set_seed(): true true true

@@ -1,0 +1,37 @@
+// random.splitmix: SplitMix64, the function that turns one number into a
+// stream of numbers that look nothing like it.
+//
+// Its one use here is seeding: `generator.Generator.make` fills the four words
+// of a Generator from four of these. On its own it is a small generator, too,
+// with 8 bytes of state, and a program that wants only a few numbers may use
+// it directly. The algorithm is by Guy L. Steele Jr., Doug Lea and Christine
+// H. Flood; the constants are the ones of the paper.
+
+#use std.math
+#use "bits.asmo"
+
+pub struct SplitMix {
+    Int state;
+
+    // The stream that starts at seed. The same seed gives the same stream.
+    pub process make(Int seed) -> SplitMix {
+        SplitMix m;
+        m.state = seed;
+        return m;
+    }
+
+    // The next 64 bits. Every Int, negative ones too, comes equally often.
+    pub process next(self) -> Int {
+        self.state = math.wrapping_add(self.state, -7046029254386353131);
+        Int z = self.state;
+        z = math.wrapping_mul(z ^ bits.shru(z, 30), -4658895280553007687);
+        z = math.wrapping_mul(z ^ bits.shru(z, 27), -7723592293110705685);
+        return z ^ bits.shru(z, 31);
+    }
+
+    // The next number of 0.0 to less than 1.0, in steps of 2^-53.
+    pub process unit(self) -> Float {
+        Float whole = (self.next() & 9223372036854775807) >> 10;
+        return whole / 9007199254740992.0;
+    }
+}

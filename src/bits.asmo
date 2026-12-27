@@ -1,0 +1,28 @@
+// random.bits: the two operations this language has no operator for.
+//
+// `>>` of Asmora is arithmetic: it copies the sign bit down (`-8 >> 1` is -4),
+// so it cannot be used on the bits of a hash or of a generator, where the top
+// bit is just another bit. `shru` is the logical shift. `rotl` and `rotr`
+// turn a word, which is what most small generators are built from.
+
+// x with its bits moved down by count places and zeros at the top.
+// A count of 0 leaves x as it is, and 64 or more gives 0.
+pub process shru(Int x, Int count) -> Int {
+    if (count <= 0) { return x; }
+    if (count >= 64) { return 0; }
+    return (x >> count) & (~(-1 << (64 - count)));
+}
+
+// x turned left by count bits (0 to 63). Other counts give x back unchanged.
+pub process rotl(Int x, Int count) -> Int {
+    if (count <= 0) { return x; }
+    if (count >= 64) { return x; }
+    return (x << count) | shru(x, 64 - count);
+}
+
+// x turned right by count bits (0 to 63). Other counts give x back unchanged.
+pub process rotr(Int x, Int count) -> Int {
+    if (count <= 0) { return x; }
+    if (count >= 64) { return x; }
+    return shru(x, count) | (x << (64 - count));
+}

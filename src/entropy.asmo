@@ -1,0 +1,62 @@
+// random.entropy: the seed of a new generator, taken from the system.
+//
+// There is no call for random bytes in the language or in its library, so this
+// is built from what there is: the millisecond count since the system started,
+// the process number (different for every run), the number of processors, how
+// many generators this program has already asked for, and text that a user can
+// differ in without meaning to (the folder, the arguments, the names Windows
+// has for the machine and the user). All of it goes through FNV-1a and then
+// through the mixer of SplitMix64, so that a small change anywhere gives a
+// seed that shares no bits with the others.
+//
+// This is good enough for games, dice, shuffling, sampling and text, and it is
+// not for secrets: something that watches a program can sometimes learn when it
+// started. For a password or a key, this library has nothing. Do not use it
+// there.
+
+#use std.math
+#use std.sys
+#use std.string
+
+// FNV-1a, 64 bits: 14695981039346656037 and 1099511628211 written as Int.
+const Int FNV_START = -3750763034362895579;
+const Int FNV_PRIME = 1099511628211;
+
+process add(Int hash, Int value) -> Int {
+    return math.wrapping_mul(hash ^ value, FNV_PRIME);
+}
+
+process add_text(Int hash, String text) -> Int {
+    Int x = hash;
+    for (Int i = 0; i < string.length(text); i++) {
+        x = math.wrapping_mul(x ^ string.byte_at(text, i), FNV_PRIME);
+    }
+    return x;
+}
+
+// how many seeds this program has asked for: the second one is never the first
+global Int asked = 0;
+
+// A seed that differs from run to run. Any Int is possible, 0 included, and
+// that is no problem: Generator.make and SplitMix accept every Int.
+pub process make() -> Int {
+    asked += 1;
+    Int hash = FNV_START;
+    hash = add(hash, sys.ticks());
+    hash = add(hash, sys.process_id());
+    hash = add(hash, sys.cpu_count());
+    hash = add(hash, asked);
+    hash = add_text(hash, sys.program_path());
+    hash = add_text(hash, sys.current_directory());
+    hash = add_text(hash, sys.user_name());
+    hash = add_text(hash, sys.computer_name());
+    hash = add_text(hash, sys.temp_directory());
+    Int arguments = sys.argument_count();
+    hash = add(hash, arguments);
+    for (Int i = 0; i < arguments; i++) { hash = add_text(hash, sys.argument(i)); }
+    hash = add(hash, sys.ticks());                   // after the work above
+    // the mixer of SplitMix64, so that a different last digit changes all 64 bits
+    hash = math.wrapping_mul(hash ^ (hash >> 29), -4658895280553007687);
+    hash = hash ^ (hash >> 32);
+    return hash;
+}

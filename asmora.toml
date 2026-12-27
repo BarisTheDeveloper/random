@@ -1,6 +1,3 @@
 [package]
-name = "Random"
+name = "random"
 version = "0.1.0"
-
-[build]
-entry = "src/main.asmo"

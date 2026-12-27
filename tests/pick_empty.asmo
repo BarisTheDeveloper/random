@@ -1,0 +1,9 @@
+// There is nothing to pick from an empty list.
+#use std.collections
+#use "../src/lib.asmo"
+
+process main() {
+    collections.List[String] names;
+    lib.set_seed(1);
+    io.println(lib.pick[String](&names));
+}

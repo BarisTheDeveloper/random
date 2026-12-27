@@ -1,0 +1,8 @@
+// below(0) is a mistake in the program: there is no number to give, so the
+// library stops the program the way std.collections does, with 101.
+#use "../src/lib.asmo"
+
+process main() {
+    lib.set_seed(1);
+    io.println(lib.below(0));
+}

@@ -1,0 +1,208 @@
+// Every range the library gives, asked many times and checked against what it
+// promises: inside the range, both ends reachable, no number much more likely
+// than another. A seed is set first everywhere, so the output is the same in
+// every run and this file can be compared byte for byte.
+#use std.collections
+#use std.math
+#use std.string
+#use "../src/lib.asmo"
+#use "../src/generator.asmo"
+
+process main() {
+    // 60,000 throws of a die: each face 10,000 times, give or take; the numbers
+    // are pinned by the seed, so a change in the engine shows here
+    lib.set_seed(2024);
+    Int[6] counts;
+    for (Int i = 0; i < 60000; i++) { counts[lib.below(6)] += 1; }
+    io.println("below(6):", counts[0], counts[1], counts[2], counts[3], counts[4], counts[5]);
+
+    // the ends are in the range and every face comes up
+    lib.set_seed(7);
+    Bool[7] seen;
+    Bool inside = true;
+    Int least = 10;
+    Int most = -10;
+    for (Int i = 0; i < 3000; i++) {
+        Int v = lib.between(1, 6);
+        seen[v] = true;
+        if (v < least) { least = v; }
+        if (v > most) { most = v; }
+        inside = inside && v >= 1 && v <= 6;
+    }
+    Bool all_faces = true;
+    for (Int i = 1; i <= 6; i++) { all_faces = all_faces && seen[i]; }
+    io.println("between(1, 6):", inside, all_faces, least, most);
+
+    // one number, and a count of one
+    lib.set_seed(8);
+    Bool same = true;
+    for (Int i = 0; i < 100; i++) { same = same && lib.between(5, 5) == 5 && lib.below(1) == 0; }
+    io.println("between(5, 5), below(1):", same);
+
+    // a range with negative numbers
+    lib.set_seed(9);
+    Bool[7] near;
+    Bool near_ok = true;
+    for (Int i = 0; i < 3000; i++) {
+        Int v = lib.between(-3, 3);
+        near_ok = near_ok && v >= -3 && v <= 3;
+        near[v + 3] = true;
+    }
+    Bool near_all = true;
+    for (Int i = 0; i < 7; i++) { near_all = near_all && near[i]; }
+    io.println("between(-3, 3):", near_ok, near_all);
+
+    // the two widest ranges, where the arithmetic would overflow if it were done
+    // with + and -
+    lib.set_seed(10);
+    Int positives = 0;
+    Int negatives = 0;
+    for (Int i = 0; i < 1000; i++) {
+        Int v = lib.between(math.MIN_INT, math.MAX_INT);
+        if (v < 0) { negatives += 1; } else { positives += 1; }
+    }
+    io.println("between(MIN_INT, MAX_INT):", positives + negatives == 1000, positives > 300, negatives > 300);
+
+    lib.set_seed(11);
+    Int above_half = 0;
+    Bool high_ok = true;
+    for (Int i = 0; i < 1000; i++) {
+        Int v = lib.between(0, math.MAX_INT);
+        high_ok = high_ok && v >= 0;
+        if (v > math.MAX_INT / 2) { above_half += 1; }
+    }
+    io.println("between(0, MAX_INT):", high_ok, above_half > 400 && above_half < 600);
+
+    // the top of a count that is no power of two is thrown away, so below()
+    // is exact for it too
+    lib.set_seed(12);
+    Int[7] odd;
+    for (Int i = 0; i < 70000; i++) { odd[lib.below(7)] += 1; }
+    Int fewest = 70000;
+    Int most_seen = 0;
+    for (Int i = 0; i < 7; i++) {
+        if (odd[i] < fewest) { fewest = odd[i]; }
+        if (odd[i] > most_seen) { most_seen = odd[i]; }
+    }
+    io.println("below(7):", fewest > 9600 && most_seen < 10400);
+
+    // Floats: 0.0 to less than 1.0, both sides of 0.5, average about 0.5
+    lib.set_seed(4);
+    Float least_f = 1.0;
+    Float most_f = 0.0;
+    Float total = 0.0;
+    Int over_half = 0;
+    for (Int i = 0; i < 10000; i++) {
+        Float u = lib.unit();
+        if (u < least_f) { least_f = u; }
+        if (u > most_f) { most_f = u; }
+        if (u > 0.5) { over_half += 1; }
+        total += u;
+    }
+    Float average = total / 10000.0;
+    io.println("unit():", least_f >= 0.0, most_f < 1.0, average > 0.49 && average < 0.51, over_half > 4500 && over_half < 5500);
+
+    lib.set_seed(13);
+    Bool floats_ok = true;
+    for (Int i = 0; i < 1000; i++) {
+        Float v = lib.betweenf(2.0, 3.0);
+        floats_ok = floats_ok && v >= 2.0 && v < 3.0;
+    }
+    Bool reversed_ok = true;
+    for (Int i = 0; i < 1000; i++) {
+        Float v = lib.betweenf(3.0, 2.0);
+        reversed_ok = reversed_ok && v >= 2.0 && v <= 3.0;
+    }
+    io.println("betweenf():", floats_ok, reversed_ok);
+
+    // a coin lands on its edge never
+    lib.set_seed(3);
+    Int heads = 0;
+    for (Int i = 0; i < 10000; i++) { if (lib.coin()) { heads += 1; } }
+    io.println("coin():", heads);
+
+    // text, from an alphabet of any size
+    lib.set_seed(2026);
+    String bits = lib.text(40, "01");
+    Bool bits_ok = string.length(bits) == 40;
+    for (Int i = 0; i < string.length(bits); i++) {
+        Char c = string.char_at(bits, i);
+        bits_ok = bits_ok && (c == '0' || c == '1');
+    }
+    String digits = lib.digits(8);
+    String letters = lib.letters(8);
+    Bool digits_ok = string.length(digits) == 8;
+    Bool letters_ok = string.length(letters) == 8;
+    for (Int i = 0; i < 8; i++) {
+        Int d = string.byte_at(digits, i);
+        Int l = string.byte_at(letters, i);
+        digits_ok = digits_ok && d >= 48 && d <= 57;
+        letters_ok = letters_ok && ((l >= 97 && l <= 122) || (l >= 65 && l <= 90));
+    }
+    io.println("text():", bits_ok, digits_ok, letters_ok, lib.text(0, "abc") == "", lib.text(-5, "abc") == "");
+
+    // pick, from a list of strings and from a list of numbers
+    collections.List[String] names;
+    names.push("Ada");
+    names.push("Bob");
+    names.push("Cy");
+    names.push("Di");
+    names.push("Eve");
+    lib.set_seed(14);
+    Bool[5] chosen;
+    Bool name_ok = true;
+    for (Int i = 0; i < 3000; i++) {
+        String who = lib.pick[String](&names);
+        Bool found = false;
+        for (Int k = 0; k < 5; k++) { if (names[k] == who && !found) { found = true; chosen[k] = true; } }
+        name_ok = name_ok && found;
+    }
+    Bool name_all = true;
+    for (Int i = 0; i < 5; i++) { name_all = name_all && chosen[i]; }
+    io.println("pick():", name_ok, name_all);
+
+    // shuffle: the same elements, no element lost or doubled, and a different
+    // order for a different seed
+    collections.List[Int] order;
+    for (Int i = 0; i < 10; i++) { order.push(i); }
+    lib.set_seed(77);
+    lib.shuffle[Int](&order);
+    collections.List[Int] sorted = order.copy();
+    sorted.sort();
+    Bool permutation = true;
+    for (Int i = 0; i < 10; i++) { permutation = permutation && sorted[i] == i; }
+    Bool moved = false;
+    for (Int i = 0; i < 10; i++) { if (order[i] != i) { moved = true; } }
+    io.println("shuffle():", permutation, moved);
+
+    // one seed, one order: a shuffle can be repeated
+    collections.List[Int] first;
+    collections.List[Int] second;
+    for (Int i = 0; i < 20; i++) { first.push(i); second.push(i); }
+    lib.set_seed(555);
+    lib.shuffle[Int](&first);
+    lib.set_seed(555);
+    lib.shuffle[Int](&second);
+    Bool repeated = true;
+    for (Int i = 0; i < 20; i++) { repeated = repeated && first[i] == second[i]; }
+    io.println("shuffle, same seed:", repeated);
+
+    // the same with a generator of the caller's, which is not moved by calls
+    // on the shared one
+    generator.Generator own = generator.Generator.make(31337);
+    collections.List[Int] mine;
+    for (Int i = 0; i < 5; i++) { mine.push(i); }
+    Int one = lib.pick_from[Int](&own, &mine);
+    lib.shuffle_by[Int](&own, &mine);
+    Bool mine_ok = mine.len() == 5;
+    for (Int i = 0; i < 5; i++) { mine_ok = mine_ok && mine[i] >= 0 && mine[i] <= 4; }
+    io.println("pick_from(), shuffle_by():", one >= 0 && one <= 4, mine_ok);
+
+    // set_seed makes the whole library repeat, and the seed is all it takes
+    lib.set_seed(5);
+    Int a1 = lib.below(1000000);
+    Int a2 = lib.below(1000000);
+    Int a3 = lib.between(-1000000, 1000000);
+    lib.set_seed(5);
+    io.println("set_seed():", lib.below(1000000) == a1, lib.below(1000000) == a2, lib.between(-1000000, 1000000) == a3);
+}

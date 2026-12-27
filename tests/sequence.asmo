@@ -1,0 +1,42 @@
+// The engine against itself: these numbers are what xoshiro256** and
+// SplitMix64 must give. If one of them changes, the streams of every program
+// that named a seed change with it, so this test is meant to fail loudly.
+#use "../src/generator.asmo"
+#use "../src/splitmix.asmo"
+
+process take(generator.Generator g) -> Int {
+    return g.next();
+}
+
+process main() {
+    generator.Generator g = generator.Generator.make(42);
+    for (Int i = 0; i < 6; i++) { io.println(g.next()); }
+
+    // one seed, one stream: two generators of it never drift apart
+    generator.Generator a = generator.Generator.make(7);
+    generator.Generator b = generator.Generator.make(7);
+    Bool same = true;
+    for (Int i = 0; i < 1000; i++) { same = same && a.next() == b.next(); }
+    io.println(same);
+
+    // a copy is a stream of its own
+    generator.Generator c = generator.Generator.make(99);
+    c.next();
+    generator.Generator d = c;
+    io.println(c.next() == d.next(), c.next() == d.next());
+
+    // and a generator handed to a process is copied too: the caller's stream
+    // does not move
+    generator.Generator e = generator.Generator.make(1);
+    Int taken = take(e);
+    io.println(taken == e.next());
+
+    // SplitMix64 alone, the function that turns the seed into four words
+    splitmix.SplitMix m = splitmix.SplitMix.make(123);
+    io.println(m.next(), m.next());
+
+    // a Generator that was never made still gives numbers, not zeros, and 0 is
+    // an ordinary seed
+    generator.Generator empty;
+    io.println(empty.next() != 0, generator.Generator.make(0).next());
+}

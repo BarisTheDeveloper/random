@@ -1,0 +1,7 @@
+// An empty range is a mistake, too: high < low.
+#use "../src/lib.asmo"
+
+process main() {
+    lib.set_seed(1);
+    io.println(lib.between(5, 4));
+}

@@ -1,0 +1,34 @@
+// Seeds that come from the system: two generators made one after the other are
+// never the same stream, and a seed that a program names is the same stream
+// every time. Only booleans are printed, so this test is the same in every run
+// even though its numbers come from the clock and from the process number.
+#use "../src/generator.asmo"
+#use "../src/lib.asmo"
+
+process main() {
+    generator.Generator a = lib.new_generator();
+    generator.Generator b = lib.new_generator();
+    io.println("two generators differ:", a.next() != b.next());
+
+    // the shared generator, made on its first use, keeps moving
+    io.println("the shared generator moves:", lib.next() != lib.next());
+
+    lib.set_seed(11);
+    Int first = lib.between(1, 1000000);
+    lib.set_seed(11);
+    io.println("a named seed repeats:", first == lib.between(1, 1000000));
+
+    // 64 seeds asked for in a row, and no two of them make the same stream
+    Int[64] firsts;
+    for (Int i = 0; i < 64; i++) {
+        generator.Generator g = lib.new_generator();
+        firsts[i] = g.next();
+    }
+    Bool distinct = true;
+    for (Int i = 0; i < 64; i++) {
+        for (Int j = i + 1; j < 64; j++) {
+            if (firsts[i] == firsts[j]) { distinct = false; }
+        }
+    }
+    io.println("64 seeds, 64 streams:", distinct);
+}

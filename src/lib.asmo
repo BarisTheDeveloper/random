@@ -1,0 +1,149 @@
+// random: numbers, choices and text, made at random.
+//
+//     #use random
+//
+//     io.println(random.between(1, 6));            // a die
+//     collections.List[String] names;
+//     io.println(random.pick(&names));
+//     io.println(random.text(12, "abcdef0123456789"));
+//
+// What stands behind these calls is one generator, seeded from the system the
+// first time it is used. `random.set_seed(n)` makes it a stream that repeats:
+// the same seed gives the same numbers, every run, on every computer.
+//
+// A program that wants several streams that do not touch each other, or one it
+// hands to a part of itself, uses `random.generator`: `Generator.make(n)` is a
+// stream of its own, and `new_generator()` is one seeded from the system.
+//
+// The numbers are xoshiro256** seeded by SplitMix64: good for games, dice,
+// shuffling, sampling and text. They are not for passwords or keys, and the
+// seed is not secret; see random.entropy.
+
+#use std.collections
+#use std.math
+#use std.string
+#use "entropy.asmo"
+#use "generator.asmo"
+
+// the two alphabets that digits() and letters() use
+pub const String DIGITS = "0123456789";
+pub const String LETTERS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+// The stream that the calls without a Generator use. It is made on the first
+// of them, from the system, and stays as it is after that.
+global generator.Generator current;
+global Bool started = false;
+
+process __exit(Int code);
+
+process stop(String what) {
+    io.eprint("random: ");
+    io.eprintln(what);
+    __exit(101);
+}
+
+process now() -> Ptr[generator.Generator] {
+    if (!started) {
+        current = generator.Generator.make(entropy.make());
+        started = true;
+    }
+    return &current;
+}
+
+// Makes the shared generator repeat: after this, the same seed gives the same
+// numbers, in every run.
+pub process set_seed(Int seed) {
+    current = generator.Generator.make(seed);
+    started = true;
+}
+
+// A generator of its own, seeded from the system. A copy of it is a stream of
+// its own: a struct is a value in this language.
+pub process new_generator() -> generator.Generator {
+    return generator.Generator.make(entropy.make());
+}
+
+// The next 64 bits: any Int, negative ones too.
+pub process next() -> Int {
+    return now().next();
+}
+
+// A number from 0 to count - 1, each as often as the others.
+// Stops the program when count is 0 or less.
+pub process below(Int count) -> Int {
+    return now().below(count);
+}
+
+// A number from low to high, both included.
+// Stops the program when high is less than low.
+pub process between(Int low, Int high) -> Int {
+    return now().between(low, high);
+}
+
+// A Float from 0.0 to less than 1.0.
+pub process unit() -> Float {
+    return now().unit();
+}
+
+// A Float from low to high, or from high to low when high is the less.
+pub process betweenf(Float low, Float high) -> Float {
+    return now().betweenf(low, high);
+}
+
+// true or false, as often the one as the other.
+pub process coin() -> Bool {
+    return now().coin();
+}
+
+// count characters, each taken from the alphabet with the same chance.
+// Stops the program when the alphabet is empty (a count of 0 or less is "").
+pub process text(Int count, String alphabet) -> String {
+    if (count <= 0) { return ""; }
+    Int choices = string.length(alphabet);
+    if (choices == 0) { stop("text() needs an alphabet of one character or more"); }
+    Ptr[generator.Generator] g = now();
+    String made = "";
+    for (Int i = 0; i < count; i++) { made += string.char_at(alphabet, g.below(choices)); }
+    return made;
+}
+
+// count digits, 0 to 9.
+pub process digits(Int count) -> String {
+    return text(count, DIGITS);
+}
+
+// count letters, a to z and A to Z.
+pub process letters(Int count) -> String {
+    return text(count, LETTERS);
+}
+
+// One of the elements, each as likely as the others.
+// Stops the program when the list is empty.
+pub process pick[T](Ptr[collections.List[T]] items) -> T {
+    Int count = items.len();
+    if (count == 0) { stop("pick() from an empty list"); }
+    return items[now().below(count)];
+}
+
+// The same with a generator of the caller's.
+pub process pick_from[T](Ptr[generator.Generator] g, Ptr[collections.List[T]] items) -> T {
+    Int count = items.len();
+    if (count == 0) { stop("pick_from() from an empty list"); }
+    return items[g.below(count)];
+}
+
+// Moves the elements of the list into an order that no one can tell in
+// advance, each of the n! orders as likely as the others (Fisher-Yates).
+pub process shuffle[T](Ptr[collections.List[T]] items) {
+    shuffle_by[T](now(), items);
+}
+
+// The same with a generator of the caller's.
+pub process shuffle_by[T](Ptr[generator.Generator] g, Ptr[collections.List[T]] items) {
+    for (Int i = items.len() - 1; i > 0; i--) {
+        Int j = g.below(i + 1);
+        T held = items[i];
+        items[i] = items[j];
+        items[j] = held;
+    }
+}
