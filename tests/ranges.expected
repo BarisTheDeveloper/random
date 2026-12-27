@@ -2,8 +2,9 @@ below(6): 10102 9985 10061 9936 9937 9979
 between(1, 6): true true 1 6
 between(5, 5), below(1): true
 between(-3, 3): true true
-between(MIN_INT, MAX_INT): true true true
-between(0, MAX_INT): true true
+between(MIN_INT, MAX_INT): 507 493
+between(0, MAX_INT): true 474
+between(MIN_INT, 0): true 1982 2018
 below(7): true
 unit(): true true true true
 betweenf(): true true

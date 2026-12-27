@@ -61,7 +61,7 @@ process main() {
         Int v = lib.between(math.MIN_INT, math.MAX_INT);
         if (v < 0) { negatives += 1; } else { positives += 1; }
     }
-    io.println("between(MIN_INT, MAX_INT):", positives + negatives == 1000, positives > 300, negatives > 300);
+    io.println("between(MIN_INT, MAX_INT):", positives, negatives);
 
     lib.set_seed(11);
     Int above_half = 0;
@@ -71,7 +71,20 @@ process main() {
         high_ok = high_ok && v >= 0;
         if (v > math.MAX_INT / 2) { above_half += 1; }
     }
-    io.println("between(0, MAX_INT):", high_ok, above_half > 400 && above_half < 600);
+    io.println("between(0, MAX_INT):", high_ok, above_half);
+
+    // 2^63 + 1 numbers: more than 63 bits, fewer than 64, so the draw is
+    // rejected now and then instead of being done again in a narrower way
+    lib.set_seed(21);
+    Bool half_ok = true;
+    Int lower = 0;
+    Int upper = 0;
+    for (Int i = 0; i < 4000; i++) {
+        Int v = lib.between(math.MIN_INT, 0);
+        half_ok = half_ok && v <= 0 && v >= math.MIN_INT;
+        if (v < math.MIN_INT / 2) { lower += 1; } else { upper += 1; }
+    }
+    io.println("between(MIN_INT, 0):", half_ok, lower, upper);
 
     // the top of a count that is no power of two is thrown away, so below()
     // is exact for it too
